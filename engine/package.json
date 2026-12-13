@@ -1,0 +1,13 @@
+{
+  "name": "leadsieve-engine",
+  "version": "1.0.0",
+  "description": "Finds B2B companies that match your SaaS's ideal customer profile, verifies every AI claim against the source page, scores them and drafts outreach.",
+  "main": "engine.js",
+  "private": true,
+  "license": "MIT",
+  "engines": { "node": ">=24" },
+  "scripts": {
+    "start": "node engine.js",
+    "test": "node test.js && node test_rules.js && node test_icp.js"
+  }
+}

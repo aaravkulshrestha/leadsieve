@@ -1,0 +1,34 @@
+# SearXNG settings for LeadSieve (local only)
+use_default_settings: true
+
+general:
+  instance_name: "leadsieve-search"
+
+server:
+  limiter: false        # local use only, no public access
+  image_proxy: false
+  # secret_key comes from SEARXNG_SECRET in .env
+
+search:
+  safe_search: 0
+  formats:
+    - html
+    - json              # the bot reads results as JSON
+
+# Engines we don't need (they also ask for a contact address we won't give)
+engines:
+  - name: wikipedia
+    disabled: true
+    inactive: true
+  - name: wikidata
+    disabled: true
+    inactive: true
+  - name: openstreetmap
+    disabled: true
+    inactive: true
+  - name: ahmia
+    disabled: true
+    inactive: true
+  - name: torch
+    disabled: true
+    inactive: true

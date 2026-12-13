@@ -1,0 +1,167 @@
+{
+  "_readme": "Ideal Customer Profile for a FICTIONAL product (Tallyhour, a time-tracking SaaS for agencies). Copy to config/icp.json and edit for your own SaaS. Every field is explained in docs/icp-guide.md.",
+  "product": {
+    "name": "Tallyhour",
+    "description": "a timesheet and invoicing tool that drafts each person's timesheet from their calendar, so approved hours flow into client invoices.",
+    "pitch": "{{PRODUCT}} drafts each person's timesheet from their calendar. A manager approves it, and approved hours go straight onto the client invoice. No timers to start or stop.",
+    "website": "https://example.com",
+    "demo_link": "",
+    "sender_name": "",
+    "sender_role": "",
+    "sender_address": ""
+  },
+  "target": {
+    "buyer": "a team of several people doing paid work for client businesses: agency, consultancy, studio, software or app development firm, design firm, IT services firm, architecture practice. Selling services to clients IS what we are looking for, because these firms bill staff time.",
+    "not_buyer": "earns its money from its own product, software, app, shop or platform; one person working alone; recruiter or staffing firm; accountant; training or course provider; marketplace or directory; or sells things that are not staff time (equipment rental, a flat subscription with no staff hours).",
+    "product_only": "earns money only from its own product or shop, with no client services.",
+    "business_types": [
+      "web design agency",
+      "digital marketing agency",
+      "software development company",
+      "branding agency",
+      "IT consultancy"
+    ],
+    "types": [
+      "marketing",
+      "design",
+      "software",
+      "it consulting",
+      "management consulting",
+      "pr",
+      "video",
+      "architecture"
+    ],
+    "exclude_types": [
+      "recruitment",
+      "accounting",
+      "training",
+      "marketplace"
+    ],
+    "relevant_words": "\\b(agency|consultanc(y|ies)|consulting|studio|our clients|client work|we help (brands|businesses|companies)|case stud(y|ies)|portfolio)\\b",
+    "locations": [
+      {
+        "country": "UK",
+        "search_code": "uk",
+        "cities": [
+          "London",
+          "Manchester",
+          "Birmingham",
+          "Leeds",
+          "Bristol",
+          "Glasgow"
+        ]
+      },
+      {
+        "country": "India",
+        "search_code": "in",
+        "cities": [
+          "Bengaluru",
+          "Pune",
+          "Mumbai",
+          "Delhi",
+          "Hyderabad",
+          "Ahmedabad"
+        ]
+      }
+    ],
+    "directories": [
+      "site:clutch.co/profile",
+      "site:goodfirms.co/company",
+      "site:designrush.com/agency/profile",
+      "site:sortlist.co.uk/agency"
+    ],
+    "uk_sic_codes": [
+      "62012",
+      "62020",
+      "73110",
+      "74100"
+    ],
+    "team": {
+      "min": 5,
+      "sweet_max": 50,
+      "max": 200,
+      "points_sweet": 2,
+      "points_ok": 1
+    },
+    "hiring_points": 1,
+    "allow_solo": false
+  },
+  "requirements": [
+    {
+      "key": "agency_or_consultancy",
+      "label": "does client work",
+      "question": "does project or service work for client businesses."
+    },
+    {
+      "key": "many_clients",
+      "label": "several clients",
+      "question": "names several clients or shows several client projects."
+    }
+  ],
+  "signals": [
+    {
+      "key": "bills_by_time",
+      "label": "shows hours, rates or T&M",
+      "points": 3,
+      "more": true,
+      "question": "the company itself states hourly or day rates, hours per month, time and materials, billable hours or retainers. General articles about pricing do NOT count. Dedicated teams, staff augmentation and \"hire developers\" do NOT count.",
+      "confirm": "\\b(hourly|per[- ]hour|an hour|\\/ ?(hr|hour|day)\\b|day[- ]rates?|daily rates?|hours? (per|each|a|every) (month|week)|(monthly|weekly) hours|hours (of|for) (work|support|design|development)|billable hours?|billed (by|on) (time|the hour|hours)|time (and|&) materials?|time-and-materials?|t&m\\b|prepaid hours|block(s)? of hours|hours? packages?|rate card|\\d+\\s?(hours|hrs) (of|per|a|each|every|for)\\b|£\\s?\\d+\\s?(per|\\/)\\s?(hour|hr|day)|₹\\s?\\d[\\d,]*\\s?(per|\\/)\\s?(hour|hr|day)|\\$\\s?\\d+\\s?(per|\\/)\\s?(hour|hr|day))",
+      "reject": "(support|available|open|working|office|business|opening|response|reply|respond|delivery|within|24|turnaround)\\W+(?:\\w+\\W+){0,3}hours?\\b|\\bwage|salary|per hour of (sleep|energy)|\\b(no|without|never|not)\\s+(?:\\w+\\s+){0,2}(hourly|by the hour|hourly billing|time-?based)\\b|\\binstead of (hourly|retainers?)\\b|\\bup to \\d+ hours? (a|per|each) day\\b|\\bunlimited (design|requests|revisions)\\b|\\b(trucks?|vans?|vehicles?|equipment|rental|venue|rooms?|space|kit|gear|screens?)\\b.{0,40}(\\/ ?day|per day|a day)\\b|\\b(a|an) (monthly )?retainer (is|means|should)\\b|common with freelancers|\\bretainer should\\b|what is a retainer|agencies (usually|typically|often|generally)|most (uk |indian |us )?(agencies|freelancers|firms|companies)|\\b(in india|in the uk),? (these|agencies|retainers|most)\\b|\\bvs\\.?\\s|freelancers (charge|usually)|(average|typical) (hourly|day) rate",
+      "partial": {
+        "pattern": "\\bretain(er|ers|ed)\\b",
+        "points": 1,
+        "label": "mentions retainers only"
+      }
+    }
+  ],
+  "intent": {
+    "phrases": [
+      "\"hourly rate\"",
+      "\"hours per month\" retainer",
+      "\"day rate\"",
+      "\"per hour\"",
+      "\"time and materials\"",
+      "\"billed hourly\"",
+      "\"block of hours\"",
+      "\"prepaid hours\""
+    ]
+  },
+  "thresholds": {
+    "good": 4,
+    "maybe": 3
+  },
+  "outreach": {
+    "signal_topic": "how its team spends and tracks time on client work",
+    "topic": "client hours",
+    "hook": "When hours are filled in from memory at the end of the week, client work goes missing.",
+    "subject": "Question about {{TOPIC}} at {{COMPANY}}",
+    "signal_lines": {
+      "hiring": "You're hiring. Every new person is one more timesheet to chase each week.",
+      "growth": "{{COMPANY}} is growing. More clients and projects means more hours to keep track of.",
+      "many_clients": "You work with many clients at once, so hours can easily land on the wrong project.",
+      "fast_pace": "Your work moves fast, and when it does, writing down hours is the first thing to slip.",
+      "distributed": "Your team works across locations, so nobody sees the whole week at a glance.",
+      "many_services": "You offer several kinds of work, so sorting hours by client and service takes time.",
+      "reporting": "You already give clients a clear view of the work. {{PRODUCT}} adds the hours behind it."
+    },
+    "email": [
+      "Hi {{GREETING_NAME}},",
+      "",
+      "{{OPENER}}",
+      "",
+      "Your site says: \"{{QUOTE}}\"",
+      "",
+      "{{PITCH}}",
+      "",
+      "How does your team collect its hours today?",
+      "If it helps, I can show you {{PRODUCT}} on a week like yours: {{DEMO_LINK}}",
+      "",
+      "{{SENDER_NAME}}, {{SENDER_ROLE}}",
+      "{{PRODUCT_URL}}",
+      "{{SENDER_FOOTER}}",
+      "",
+      "Not interested? Reply \"no thanks\" and we won't write again."
+    ],
+    "linkedin": "Hi {{FIRST_NAME}}, I came across {{COMPANY}}. I work on {{PRODUCT}}, which drafts timesheets from people's calendars so approved hours go straight onto client invoices. Happy to connect."
+  }
+}

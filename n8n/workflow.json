@@ -1,0 +1,774 @@
+[
+ {
+  "id": "LeadSieveMain001",
+  "name": "LeadSieve - find, score and draft",
+  "active": false,
+  "nodes": [
+   {
+    "id": "every-day-11-am",
+    "name": "Daily, first chance from 7 AM",
+    "type": "n8n-nodes-base.scheduleTrigger",
+    "typeVersion": 1.2,
+    "position": [
+     0,
+     0
+    ],
+    "parameters": {
+     "rule": {
+      "interval": [
+       {
+        "field": "cronExpression",
+        "expression": "0 7-18 * * *"
+       }
+      ]
+     }
+    }
+   },
+   {
+    "id": "run-by-hand",
+    "name": "Run by hand",
+    "type": "n8n-nodes-base.manualTrigger",
+    "typeVersion": 1,
+    "position": [
+     0,
+     200
+    ],
+    "parameters": {}
+   },
+   {
+    "id": "read-sheet",
+    "name": "Read Sheet",
+    "type": "n8n-nodes-base.httpRequest",
+    "typeVersion": 4.2,
+    "position": [
+     220,
+     100
+    ],
+    "parameters": {
+     "method": "GET",
+     "url": "https://sheets.googleapis.com/v4/spreadsheets/YOUR_GOOGLE_SHEET_ID/values:batchGet?ranges=Settings!A2:J100&ranges=Inbox!A2:I500&ranges=Leads!X2:X&ranges=%27Do%20not%20contact%27!A2:B&ranges=Parked!X2:X&ranges=Rejected!D2:H",
+     "authentication": "predefinedCredentialType",
+     "nodeCredentialType": "googleSheetsOAuth2Api",
+     "options": {}
+    },
+    "credentials": {
+     "googleSheetsOAuth2Api": {
+      "id": "",
+      "name": "Google Sheets account"
+     }
+    },
+    "retryOnFail": true,
+    "maxTries": 3,
+    "waitBetweenTries": 5000
+   },
+   {
+    "id": "prepare",
+    "name": "Prepare",
+    "type": "n8n-nodes-base.code",
+    "typeVersion": 2,
+    "position": [
+     440,
+     100
+    ],
+    "parameters": {
+     "jsCode": "\nconst [st, inbox, leads, dnc, parked, rej] = $input.first().json.valueRanges.map(v => v.values || []);\nconst col = i => st.map(r => String(r[i] ?? '').trim()).filter(Boolean);\nconst settings = {}; for (const r of st) if (r[0]) settings[String(r[0]).trim()] = String(r[1] ?? '').trim();\nconst rows = inbox.map((r, i) => ({ row: i + 2, company: r[1] || '', website: r[2] || '', source: r[3] || '', country: r[4] || '', status: r[6] || '' })).filter(r => (r.company || r.website) && (!r.status || r.status === 'New'));\nreturn [{ json: { auto: $('Daily, first chance from 7 AM').isExecuted, settings, lists: { business: col(4), sic: col(7), directories: col(9) } /* optional overrides; defaults come from config/icp.json */, inbox: rows, known: [...leads.flat(), ...(parked || []).flat()], dnc: dnc.flat(), recheck: (rej || []).filter(r => /^(yes|y|true|x|recheck)$/i.test(String(r[4] || '').trim())).map(r => r[0]).filter(Boolean) } }];"
+    }
+   },
+   {
+    "id": "start-engine",
+    "name": "Start engine",
+    "type": "n8n-nodes-base.httpRequest",
+    "typeVersion": 4.2,
+    "position": [
+     660,
+     100
+    ],
+    "parameters": {
+     "method": "POST",
+     "url": "http://engine:3000/run",
+     "options": {},
+     "sendBody": true,
+     "specifyBody": "json",
+     "jsonBody": "={{ JSON.stringify($json) }}"
+    }
+   },
+   {
+    "id": "started",
+    "name": "Started?",
+    "type": "n8n-nodes-base.if",
+    "typeVersion": 2.2,
+    "position": [
+     880,
+     100
+    ],
+    "parameters": {
+     "conditions": {
+      "options": {
+       "caseSensitive": true,
+       "leftValue": "",
+       "typeValidation": "loose",
+       "version": 2
+      },
+      "conditions": [
+       {
+        "id": "Started?",
+        "leftValue": "={{ $json.started === true }}",
+        "rightValue": "",
+        "operator": {
+         "type": "boolean",
+         "operation": "true",
+         "singleValue": true
+        }
+       }
+      ],
+      "combinator": "and"
+     },
+     "options": {}
+    }
+   },
+   {
+    "id": "wait-1-min",
+    "name": "Wait 1 min",
+    "type": "n8n-nodes-base.wait",
+    "typeVersion": 1.1,
+    "position": [
+     1100,
+     0
+    ],
+    "parameters": {
+     "amount": 60,
+     "unit": "seconds"
+    }
+   },
+   {
+    "id": "progress",
+    "name": "Progress",
+    "type": "n8n-nodes-base.httpRequest",
+    "typeVersion": 4.2,
+    "position": [
+     1320,
+     0
+    ],
+    "parameters": {
+     "method": "GET",
+     "url": "http://engine:3000/status",
+     "options": {}
+    }
+   },
+   {
+    "id": "finished",
+    "name": "Finished?",
+    "type": "n8n-nodes-base.if",
+    "typeVersion": 2.2,
+    "position": [
+     1540,
+     0
+    ],
+    "parameters": {
+     "conditions": {
+      "options": {
+       "caseSensitive": true,
+       "leftValue": "",
+       "typeValidation": "loose",
+       "version": 2
+      },
+      "conditions": [
+       {
+        "id": "Finished?",
+        "leftValue": "={{ $json.done === true }}",
+        "rightValue": "",
+        "operator": {
+         "type": "boolean",
+         "operation": "true",
+         "singleValue": true
+        }
+       }
+      ],
+      "combinator": "and"
+     },
+     "options": {}
+    }
+   },
+   {
+    "id": "get-leads",
+    "name": "Get leads",
+    "type": "n8n-nodes-base.httpRequest",
+    "typeVersion": 4.2,
+    "position": [
+     1760,
+     -100
+    ],
+    "parameters": {
+     "method": "GET",
+     "url": "http://engine:3000/results",
+     "options": {}
+    }
+   },
+   {
+    "id": "any-leads",
+    "name": "Any leads?",
+    "type": "n8n-nodes-base.if",
+    "typeVersion": 2.2,
+    "position": [
+     1980,
+     -100
+    ],
+    "parameters": {
+     "conditions": {
+      "options": {
+       "caseSensitive": true,
+       "leftValue": "",
+       "typeValidation": "loose",
+       "version": 2
+      },
+      "conditions": [
+       {
+        "id": "Any leads?",
+        "leftValue": "={{ $json.leads.count > 0 }}",
+        "rightValue": "",
+        "operator": {
+         "type": "boolean",
+         "operation": "true",
+         "singleValue": true
+        }
+       }
+      ],
+      "combinator": "and"
+     },
+     "options": {}
+    }
+   },
+   {
+    "id": "add-to-leads",
+    "name": "Add to Leads",
+    "type": "n8n-nodes-base.httpRequest",
+    "typeVersion": 4.2,
+    "position": [
+     2200,
+     -200
+    ],
+    "parameters": {
+     "method": "POST",
+     "url": "https://sheets.googleapis.com/v4/spreadsheets/YOUR_GOOGLE_SHEET_ID/values/Leads!A1:append?valueInputOption=RAW&insertDataOption=INSERT_ROWS",
+     "authentication": "predefinedCredentialType",
+     "nodeCredentialType": "googleSheetsOAuth2Api",
+     "options": {},
+     "sendBody": true,
+     "specifyBody": "json",
+     "jsonBody": "={{ JSON.stringify({ values: $json.leads.values }) }}"
+    },
+    "credentials": {
+     "googleSheetsOAuth2Api": {
+      "id": "",
+      "name": "Google Sheets account"
+     }
+    }
+   },
+   {
+    "id": "any-parked",
+    "name": "Any parked?",
+    "type": "n8n-nodes-base.if",
+    "typeVersion": 2.2,
+    "position": [
+     2420,
+     -100
+    ],
+    "parameters": {
+     "conditions": {
+      "options": {
+       "caseSensitive": true,
+       "leftValue": "",
+       "typeValidation": "loose",
+       "version": 2
+      },
+      "conditions": [
+       {
+        "id": "Any parked?",
+        "leftValue": "={{ $('Get leads').first().json.parked.count > 0 }}",
+        "rightValue": "",
+        "operator": {
+         "type": "boolean",
+         "operation": "true",
+         "singleValue": true
+        }
+       }
+      ],
+      "combinator": "and"
+     },
+     "options": {}
+    }
+   },
+   {
+    "id": "add-to-parked",
+    "name": "Add to Parked",
+    "type": "n8n-nodes-base.httpRequest",
+    "typeVersion": 4.2,
+    "position": [
+     2640,
+     -200
+    ],
+    "parameters": {
+     "method": "POST",
+     "url": "https://sheets.googleapis.com/v4/spreadsheets/YOUR_GOOGLE_SHEET_ID/values/Parked!A1:append?valueInputOption=RAW&insertDataOption=INSERT_ROWS",
+     "authentication": "predefinedCredentialType",
+     "nodeCredentialType": "googleSheetsOAuth2Api",
+     "options": {},
+     "sendBody": true,
+     "specifyBody": "json",
+     "jsonBody": "={{ JSON.stringify({ values: $('Get leads').first().json.parked.values }) }}"
+    },
+    "credentials": {
+     "googleSheetsOAuth2Api": {
+      "id": "",
+      "name": "Google Sheets account"
+     }
+    }
+   },
+   {
+    "id": "mark-as-saved",
+    "name": "Mark as saved",
+    "type": "n8n-nodes-base.httpRequest",
+    "typeVersion": 4.2,
+    "position": [
+     2860,
+     -100
+    ],
+    "parameters": {
+     "method": "POST",
+     "url": "http://engine:3000/ack",
+     "options": {},
+     "sendBody": true,
+     "specifyBody": "json",
+     "jsonBody": "={{ JSON.stringify({ domains: [...$('Get leads').first().json.leads.domains, ...$('Get leads').first().json.parked.domains] }) }}"
+    }
+   },
+   {
+    "id": "get-log",
+    "name": "Get log",
+    "type": "n8n-nodes-base.httpRequest",
+    "typeVersion": 4.2,
+    "position": [
+     3080,
+     -100
+    ],
+    "parameters": {
+     "method": "GET",
+     "url": "http://engine:3000/log",
+     "options": {}
+    }
+   },
+   {
+    "id": "add-to-log",
+    "name": "Add to Log",
+    "type": "n8n-nodes-base.httpRequest",
+    "typeVersion": 4.2,
+    "position": [
+     3300,
+     -100
+    ],
+    "parameters": {
+     "method": "POST",
+     "url": "https://sheets.googleapis.com/v4/spreadsheets/YOUR_GOOGLE_SHEET_ID/values/Log!A1:append?valueInputOption=RAW&insertDataOption=INSERT_ROWS",
+     "authentication": "predefinedCredentialType",
+     "nodeCredentialType": "googleSheetsOAuth2Api",
+     "options": {},
+     "sendBody": true,
+     "specifyBody": "json",
+     "jsonBody": "={{ JSON.stringify({ values: $json.values }) }}"
+    },
+    "credentials": {
+     "googleSheetsOAuth2Api": {
+      "id": "",
+      "name": "Google Sheets account"
+     }
+    }
+   },
+   {
+    "id": "inbox-used",
+    "name": "Inbox used?",
+    "type": "n8n-nodes-base.if",
+    "typeVersion": 2.2,
+    "position": [
+     3520,
+     -100
+    ],
+    "parameters": {
+     "conditions": {
+      "options": {
+       "caseSensitive": true,
+       "leftValue": "",
+       "typeValidation": "loose",
+       "version": 2
+      },
+      "conditions": [
+       {
+        "id": "Inbox used?",
+        "leftValue": "={{ $('Get log').first().json.inbox.length > 0 }}",
+        "rightValue": "",
+        "operator": {
+         "type": "boolean",
+         "operation": "true",
+         "singleValue": true
+        }
+       }
+      ],
+      "combinator": "and"
+     },
+     "options": {}
+    }
+   },
+   {
+    "id": "update-inbox",
+    "name": "Update Inbox",
+    "type": "n8n-nodes-base.httpRequest",
+    "typeVersion": 4.2,
+    "position": [
+     3740,
+     -100
+    ],
+    "parameters": {
+     "method": "POST",
+     "url": "https://sheets.googleapis.com/v4/spreadsheets/YOUR_GOOGLE_SHEET_ID/values:batchUpdate",
+     "authentication": "predefinedCredentialType",
+     "nodeCredentialType": "googleSheetsOAuth2Api",
+     "options": {},
+     "sendBody": true,
+     "specifyBody": "json",
+     "jsonBody": "={{ JSON.stringify({ valueInputOption: 'RAW', data: $('Get log').first().json.inbox.map(r => ({ range: 'Inbox!G' + r.row + ':I' + r.row, values: [[r.status, $now.toFormat('yyyy-MM-dd HH:mm'), r.result]] })) }) }}"
+    },
+    "credentials": {
+     "googleSheetsOAuth2Api": {
+      "id": "",
+      "name": "Google Sheets account"
+     }
+    },
+    "retryOnFail": true,
+    "maxTries": 3,
+    "waitBetweenTries": 5000
+   },
+   {
+    "id": "get-rejected",
+    "name": "Get rejected",
+    "type": "n8n-nodes-base.httpRequest",
+    "typeVersion": 4.2,
+    "position": [
+     3080,
+     100
+    ],
+    "parameters": {
+     "method": "GET",
+     "url": "http://engine:3000/rejected",
+     "options": {}
+    }
+   },
+   {
+    "id": "clear-rejected",
+    "name": "Clear Rejected",
+    "type": "n8n-nodes-base.httpRequest",
+    "typeVersion": 4.2,
+    "position": [
+     3300,
+     100
+    ],
+    "parameters": {
+     "method": "POST",
+     "url": "https://sheets.googleapis.com/v4/spreadsheets/YOUR_GOOGLE_SHEET_ID/values/Rejected!A2:H:clear",
+     "authentication": "predefinedCredentialType",
+     "nodeCredentialType": "googleSheetsOAuth2Api",
+     "options": {}
+    },
+    "credentials": {
+     "googleSheetsOAuth2Api": {
+      "id": "",
+      "name": "Google Sheets account"
+     }
+    }
+   },
+   {
+    "id": "write-rejected",
+    "name": "Write Rejected",
+    "type": "n8n-nodes-base.httpRequest",
+    "typeVersion": 4.2,
+    "position": [
+     3520,
+     100
+    ],
+    "parameters": {
+     "method": "PUT",
+     "url": "https://sheets.googleapis.com/v4/spreadsheets/YOUR_GOOGLE_SHEET_ID/values/Rejected!A2?valueInputOption=RAW",
+     "authentication": "predefinedCredentialType",
+     "nodeCredentialType": "googleSheetsOAuth2Api",
+     "options": {},
+     "sendBody": true,
+     "specifyBody": "json",
+     "jsonBody": "={{ JSON.stringify({ values: $('Get rejected').first().json.values.length ? $('Get rejected').first().json.values : [['']] }) }}"
+    },
+    "credentials": {
+     "googleSheetsOAuth2Api": {
+      "id": "",
+      "name": "Google Sheets account"
+     }
+    }
+   }
+  ],
+  "connections": {
+   "Run by hand": {
+    "main": [
+     [
+      {
+       "node": "Read Sheet",
+       "type": "main",
+       "index": 0
+      }
+     ]
+    ]
+   },
+   "Read Sheet": {
+    "main": [
+     [
+      {
+       "node": "Prepare",
+       "type": "main",
+       "index": 0
+      }
+     ]
+    ]
+   },
+   "Prepare": {
+    "main": [
+     [
+      {
+       "node": "Start engine",
+       "type": "main",
+       "index": 0
+      }
+     ]
+    ]
+   },
+   "Start engine": {
+    "main": [
+     [
+      {
+       "node": "Started?",
+       "type": "main",
+       "index": 0
+      }
+     ]
+    ]
+   },
+   "Started?": {
+    "main": [
+     [
+      {
+       "node": "Wait 1 min",
+       "type": "main",
+       "index": 0
+      }
+     ]
+    ]
+   },
+   "Wait 1 min": {
+    "main": [
+     [
+      {
+       "node": "Progress",
+       "type": "main",
+       "index": 0
+      }
+     ]
+    ]
+   },
+   "Progress": {
+    "main": [
+     [
+      {
+       "node": "Finished?",
+       "type": "main",
+       "index": 0
+      }
+     ]
+    ]
+   },
+   "Finished?": {
+    "main": [
+     [
+      {
+       "node": "Get leads",
+       "type": "main",
+       "index": 0
+      }
+     ],
+     [
+      {
+       "node": "Wait 1 min",
+       "type": "main",
+       "index": 0
+      }
+     ]
+    ]
+   },
+   "Get leads": {
+    "main": [
+     [
+      {
+       "node": "Any leads?",
+       "type": "main",
+       "index": 0
+      }
+     ]
+    ]
+   },
+   "Any leads?": {
+    "main": [
+     [
+      {
+       "node": "Add to Leads",
+       "type": "main",
+       "index": 0
+      }
+     ],
+     [
+      {
+       "node": "Any parked?",
+       "type": "main",
+       "index": 0
+      }
+     ]
+    ]
+   },
+   "Add to Leads": {
+    "main": [
+     [
+      {
+       "node": "Any parked?",
+       "type": "main",
+       "index": 0
+      }
+     ]
+    ]
+   },
+   "Any parked?": {
+    "main": [
+     [
+      {
+       "node": "Add to Parked",
+       "type": "main",
+       "index": 0
+      }
+     ],
+     [
+      {
+       "node": "Mark as saved",
+       "type": "main",
+       "index": 0
+      }
+     ]
+    ]
+   },
+   "Add to Parked": {
+    "main": [
+     [
+      {
+       "node": "Mark as saved",
+       "type": "main",
+       "index": 0
+      }
+     ]
+    ]
+   },
+   "Mark as saved": {
+    "main": [
+     [
+      {
+       "node": "Get rejected",
+       "type": "main",
+       "index": 0
+      }
+     ]
+    ]
+   },
+   "Get log": {
+    "main": [
+     [
+      {
+       "node": "Add to Log",
+       "type": "main",
+       "index": 0
+      }
+     ]
+    ]
+   },
+   "Add to Log": {
+    "main": [
+     [
+      {
+       "node": "Inbox used?",
+       "type": "main",
+       "index": 0
+      }
+     ]
+    ]
+   },
+   "Inbox used?": {
+    "main": [
+     [
+      {
+       "node": "Update Inbox",
+       "type": "main",
+       "index": 0
+      }
+     ]
+    ]
+   },
+   "Get rejected": {
+    "main": [
+     [
+      {
+       "node": "Clear Rejected",
+       "type": "main",
+       "index": 0
+      }
+     ]
+    ]
+   },
+   "Clear Rejected": {
+    "main": [
+     [
+      {
+       "node": "Write Rejected",
+       "type": "main",
+       "index": 0
+      }
+     ]
+    ]
+   },
+   "Write Rejected": {
+    "main": [
+     [
+      {
+       "node": "Get log",
+       "type": "main",
+       "index": 0
+      }
+     ]
+    ]
+   },
+   "Daily, first chance from 7 AM": {
+    "main": [
+     [
+      {
+       "node": "Read Sheet",
+       "type": "main",
+       "index": 0
+      }
+     ]
+    ]
+   }
+  },
+  "settings": {
+   "executionOrder": "v1"
+  },
+  "pinData": {},
+  "tags": []
+ }
+]

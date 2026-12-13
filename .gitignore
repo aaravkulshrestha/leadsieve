@@ -1,0 +1,5 @@
+.env
+data/
+config/icp.json
+node_modules/
+*.log

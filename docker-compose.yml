@@ -1,0 +1,70 @@
+# LeadSieve: n8n (scheduler + Google Sheets) + engine (find, read, score, draft) + SearXNG (free private search)
+# Start:  docker compose up -d
+# Stop:   docker compose down
+# Keys live in .env (copy .env.example). Never commit .env.
+
+name: leadsieve
+
+services:
+  n8n:
+    image: docker.n8n.io/n8nio/n8n:2.49.8
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:5678:5678"        # only this machine can open n8n
+    environment:
+      - GENERIC_TIMEZONE=${TZ:-UTC}
+      - TZ=${TZ:-UTC}
+      - N8N_ENCRYPTION_KEY=${N8N_ENCRYPTION_KEY}
+      - N8N_HOST=localhost
+      - N8N_PORT=5678
+      - N8N_PROTOCOL=http
+      - WEBHOOK_URL=http://localhost:5678/
+      - N8N_DIAGNOSTICS_ENABLED=false   # no usage data sent to n8n
+      - N8N_PERSONALIZATION_ENABLED=false
+      - EXECUTIONS_DATA_PRUNE=true
+      - EXECUTIONS_DATA_MAX_AGE=336          # keep run history 14 days
+    volumes:
+      - n8n_data:/home/node/.n8n
+    depends_on:
+      - engine
+
+  engine:                              # finds, reads and scores companies
+    image: node:24-alpine
+    restart: unless-stopped
+    init: true
+    user: node
+    working_dir: /app
+    command: ["node", "engine.js"]     # no ports: only n8n can reach it
+    environment:
+      - TZ=${TZ:-UTC}
+      - ICP_PATH=/config/icp.json      # falls back to /config/icp.example.json
+      - OPENROUTER_API_KEY=${OPENROUTER_API_KEY:-}
+      - GROQ_API_KEY=${GROQ_API_KEY:-}
+      - GEMINI_API_KEY=${GEMINI_API_KEY:-}
+      - SAMBANOVA_API_KEY=${SAMBANOVA_API_KEY:-}
+      - CLOUDFLARE_API_TOKEN=${CLOUDFLARE_API_TOKEN:-}
+      - CLOUDFLARE_ACCOUNT_ID=${CLOUDFLARE_ACCOUNT_ID:-}
+      - ZAI_API_KEY=${ZAI_API_KEY:-}
+      - SCRAPINGDOG_API_KEY=${SCRAPINGDOG_API_KEY:-}
+      - COMPANIES_HOUSE_API_KEY=${COMPANIES_HOUSE_API_KEY:-}
+      - SEARXNG_URL=http://searxng:8080
+    volumes:
+      - ./engine:/app:ro
+      - ./config:/config:ro
+      - ./data:/data
+    depends_on:
+      - searxng
+
+  searxng:
+    image: searxng/searxng:2026.11.29-8fb6347d1
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:8080:8080"        # only this machine can open search
+    environment:
+      - SEARXNG_BASE_URL=http://localhost:8080/
+      - SEARXNG_SECRET=${SEARXNG_SECRET}
+    volumes:
+      - ./searxng:/etc/searxng
+
+volumes:
+  n8n_data:

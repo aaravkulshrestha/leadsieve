@@ -1,0 +1,142 @@
+{
+  "_readme": "Ideal Customer Profile for a FICTIONAL product (Chairside, online booking and reminders for dental clinics). Shows that LeadSieve is not tied to agencies: only this file changed.",
+  "product": {
+    "name": "Chairside",
+    "description": "online booking, reminders and waitlist software for dental clinics, so patients can book 24/7 and fewer appointments are missed.",
+    "pitch": "{{PRODUCT}} adds online booking to your website, sends SMS reminders, and fills cancelled slots from a waitlist.",
+    "website": "https://example.com",
+    "demo_link": "",
+    "sender_name": "",
+    "sender_role": "",
+    "sender_address": ""
+  },
+  "target": {
+    "buyer": "a dental practice or group of dental clinics that treats patients and takes appointments.",
+    "not_buyer": "a dental supplier, laboratory, manufacturer, directory, training provider, or a hospital department; or a practice that already offers online booking.",
+    "product_only": "sells products (equipment, supplies, devices) rather than treating patients.",
+    "business_types": [
+      "dental clinic",
+      "dental practice",
+      "family dentist",
+      "orthodontist"
+    ],
+    "types": [
+      "dental clinic",
+      "orthodontics",
+      "cosmetic dentistry"
+    ],
+    "exclude_types": [
+      "dental supplier",
+      "dental lab",
+      "training"
+    ],
+    "exclude_patterns": {
+      "dental supplier": "\\b(dental (supplies|equipment|products)|wholesale)\\b",
+      "dental lab": "\\b(dental (lab|laboratory)|crowns? and bridges? manufactur)",
+      "training": "\\b(dental (courses|academy|training))\\b"
+    },
+    "relevant_words": "\\b(dentist|dental|orthodont|implants?|hygienist|check-?ups?|teeth|patients?)\\b",
+    "locations": [
+      {
+        "country": "UK",
+        "search_code": "uk",
+        "cities": [
+          "London",
+          "Manchester",
+          "Birmingham",
+          "Leeds"
+        ]
+      },
+      {
+        "country": "USA",
+        "search_code": "us",
+        "cities": [
+          "Austin",
+          "Denver",
+          "Phoenix",
+          "Atlanta"
+        ]
+      }
+    ],
+    "directories": [],
+    "team": {
+      "min": 3,
+      "sweet_max": 40,
+      "max": 300,
+      "points_sweet": 2,
+      "points_ok": 1
+    },
+    "hiring_points": 1,
+    "allow_solo": false
+  },
+  "requirements": [
+    {
+      "key": "treats_patients",
+      "label": "treats patients",
+      "question": "is a dental practice or clinic that treats patients."
+    }
+  ],
+  "signals": [
+    {
+      "key": "phone_booking",
+      "label": "books by phone or form only",
+      "points": 3,
+      "question": "patients are told to phone, email or fill in a request form to book, with no instant online booking.",
+      "confirm": "\\b(call (us )?to (book|make)|book by (phone|calling)|phone (us )?to book|request an? appointment|appointment request)\\b"
+    },
+    {
+      "key": "multi_location",
+      "label": "several clinics",
+      "points": 2,
+      "question": "the practice has more than one clinic or location.",
+      "confirm": "\\b(clinics|practices|locations|branches|surgeries)\\b"
+    },
+    {
+      "key": "new_patients",
+      "label": "accepting new patients",
+      "points": 1,
+      "question": "says it is accepting or welcoming new patients.",
+      "confirm": "\\bnew patients?\\b"
+    }
+  ],
+  "intent": {
+    "phrases": [
+      "\"call to book\"",
+      "\"request an appointment\"",
+      "\"accepting new patients\""
+    ]
+  },
+  "thresholds": {
+    "good": 4,
+    "maybe": 3
+  },
+  "outreach": {
+    "signal_topic": "how patients book appointments and how busy the clinic is",
+    "topic": "online booking",
+    "hook": "Many patients look for a dentist in the evening, when the phones are off.",
+    "subject": "Online booking at {{COMPANY}}",
+    "signal_lines": {
+      "growth": "{{COMPANY}} is growing, and more patients means more calls to the front desk.",
+      "hiring": "You're hiring, which usually means a busy front desk."
+    },
+    "email": [
+      "Hi {{GREETING_NAME}},",
+      "",
+      "{{OPENER}}",
+      "",
+      "Your site says: \"{{QUOTE}}\"",
+      "",
+      "{{PITCH}}",
+      "",
+      "How do patients book with you today?",
+      "If it helps, here is a 15-minute demo: {{DEMO_LINK}}",
+      "",
+      "{{SENDER_NAME}}, {{SENDER_ROLE}}",
+      "{{PRODUCT_URL}}",
+      "{{SENDER_FOOTER}}",
+      "",
+      "Not interested? Reply \"no thanks\" and we won't write again."
+    ],
+    "linkedin": "Hi {{FIRST_NAME}}, I came across {{COMPANY}}. I work on {{PRODUCT}}, online booking and reminders for dental clinics. Happy to connect."
+  }
+}
